@@ -181,7 +181,7 @@ function UsersTab() {
   )
 }
 
-const TABS = [['overview', 'Overview'], ['quotes', 'Quotes'], ['users', 'Users'], ['courses', 'Courses'], ['content', 'Course content'], ['students', 'Students'], ['quiz', 'Quiz Attempts'], ['sessions', 'Sessions'], ['payments', 'Payments'], ['waitlist', 'Waitlist'], ['pages', 'Pages'], ['visitors', 'Visitors']]
+const TABS = [['overview', 'Overview'], ['quotes', 'Quotes'], ['users', 'Users'], ['courses', 'Courses'], ['content', 'Course content'], ['students', 'Students'], ['quiz', 'Quiz Attempts'], ['sessions', 'Sessions'], ['ratings', 'Ratings'], ['payments', 'Payments'], ['waitlist', 'Waitlist'], ['pages', 'Pages'], ['visitors', 'Visitors']]
 
 export default function Admin() {
   useSEO('Admin', '', 'https://techiveitsolution.co.ke/admin', '/logo.png', true)
@@ -215,6 +215,7 @@ export default function Admin() {
           {tab === 'students' && <AdminAcademy view="students" />}
           {tab === 'quiz' && <AdminAcademy view="quiz" />}
           {tab === 'sessions' && <AdminAcademy view="sessions" />}
+          {tab === 'ratings' && <AdminAcademy view="ratings" />}
           {tab === 'payments' && <AdminAcademy view="payments" />}
           {tab === 'pages' && <AdminPages view="pages" />}
           {tab === 'visitors' && <AdminPages view="visitors" />}

@@ -244,4 +244,37 @@ function QuizAttempts() {
   )
 }
 
-export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : <Students /> }
+function Ratings() {
+  const [d, setD] = useState({ list: [], loading: true, error: '' })
+  const [course, setCourse] = useState('')
+  const [courses, setCourses] = useState([])
+  const load = () => {
+    setD((x) => ({ ...x, loading: true }))
+    api('/admin/ratings/').then((r) => setD({ list: r, loading: false, error: '' })).catch((e) => setD({ list: [], loading: false, error: e.message }))
+    api('/admin/courses/?page=1').then((r) => setCourses(Array.isArray(r) ? r : r.results || [])).catch(() => {})
+  }
+  useEffect(load, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const del = async (r) => {
+    if (!window.confirm(`Delete rating by ${r.student} on "${r.course}"?`)) return
+    await api(`/admin/ratings/${r.id}/`, { method: 'DELETE' }); load()
+  }
+  const shown = course ? d.list.filter(r => String(r.course_id) === course) : d.list
+  return (
+    <Card title="Course Ratings" extra={<select value={course} onChange={(e) => setCourse(e.target.value)} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"><option value="">All courses</option>{courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}>
+      <Table head={['Student', 'Course', 'Stars', 'Comment', 'Date', '']} loading={d.loading} error={d.error} empty={!d.loading && !d.error && shown.length === 0}>
+        {shown.map(r => (
+          <tr key={r.id} className="hover:bg-zinc-50">
+            <td className="px-4 py-3"><p className="font-semibold">{r.student}</p><p className="text-xs text-zinc-500">{r.email}</p></td>
+            <td className="px-4 py-3">{r.course}</td>
+            <td className="px-4 py-3">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</td>
+            <td className="max-w-xs px-4 py-3 text-sm text-zinc-600">{r.comment || '—'}</td>
+            <td className="px-4 py-3 text-zinc-500">{fmt(r.date)}</td>
+            <td className="whitespace-nowrap px-4 py-3 text-right"><button onClick={() => del(r)} className="text-red-600"><Trash2 size={16} /></button></td>
+          </tr>
+        ))}
+      </Table>
+    </Card>
+  )
+}
+
+export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : <Students /> }
