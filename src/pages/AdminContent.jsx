@@ -106,18 +106,19 @@ function LessonForm({ lesson, moduleId, onSaved, onCancel }) {
         <button disabled={busy} className="btn-dark !py-2">{busy ? 'Saving…' : 'Save lesson'}</button>
         <button type="button" onClick={onCancel} className="btn-light !py-2">Cancel</button>
       </div>
-      {lesson?.id && <LessonResources lessonId={lesson.id} />}
+      <LessonResources lessonId={lesson?.id} isNew={!lesson?.id} />
     </form>
   )
 }
 
-// Downloadable resources attached to a saved lesson (PDFs, cheatsheets, starter files)
-function LessonResources({ lessonId }) {
+// Downloadable resources attached to a lesson (PDFs, cheatsheets, starter files)
+function LessonResources({ lessonId, isNew = false }) {
   const [items, setItems] = useState(null)
   const [nf, setNf] = useState({ title: '', url: '' })
-  const load = () => api(`/admin/lessons/${lessonId}/resources/`).then(setItems).catch(() => setItems([]))
+  const load = () => { if (lessonId) api(`/admin/lessons/${lessonId}/resources/`).then(setItems).catch(() => setItems([])) }
   useEffect(() => { load() }, [lessonId]) // eslint-disable-line react-hooks/exhaustive-deps
   const add = async () => {
+    if (!lessonId) { alert('Save the lesson first, then add resources.'); return }
     try { await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: nf }); setNf({ title: '', url: '' }); load() }
     catch (x) { alert(x.message) }
   }
@@ -125,6 +126,7 @@ function LessonResources({ lessonId }) {
   return (
     <div className="mt-2 rounded-xl border border-zinc-200 bg-white p-4 sm:col-span-2">
       <p className="text-sm font-bold">Resources (downloads for students)</p>
+      {isNew && <p className="mt-1 text-xs text-zinc-500">Save the lesson above first, then add resources here.</p>}
       <ul className="mt-2 space-y-1">
         {(items || []).map((r) => (
           <li key={r.id} className="flex items-center justify-between text-sm">
@@ -132,12 +134,12 @@ function LessonResources({ lessonId }) {
             <button onClick={() => del(r)} className="text-red-600"><Trash2 size={14} /></button>
           </li>
         ))}
-        {items?.length === 0 && <li className="text-sm text-zinc-500">No resources yet.</li>}
+        {items?.length === 0 && !isNew && <li className="text-sm text-zinc-500">No resources yet.</li>}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <input required className="input flex-1 !py-1.5 text-sm" placeholder="Title (e.g. Cheat sheet PDF)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
-        <input required type="url" className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
-        <button type="button" onClick={add} className="btn-light !py-1.5 text-sm"><Plus size={14} className="inline mr-1" />Add</button>
+        <input required disabled={isNew} className="input flex-1 !py-1.5 text-sm" placeholder="Title (e.g. Cheat sheet PDF)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
+        <input required disabled={isNew} type="url" className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
+        <button type="button" disabled={isNew} onClick={add} className="btn-light !py-1.5 text-sm"><Plus size={14} className="inline mr-1" />Add</button>
       </div>
     </div>
   )
