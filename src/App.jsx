@@ -25,6 +25,7 @@ export default function App() {
       <Routes>
         <Route path="auth" element={<Auth />} />
         <Route path="success" element={<Success />} />
+        <Route path="admin" element={<Admin />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="features" element={<Features />} />
@@ -34,7 +35,6 @@ export default function App() {
           <Route path="portfolio" element={<Portfolio />} />
           <Route path="quote" element={<RequireAuth><Quote /></RequireAuth>} />
           <Route path="academy" element={<Navigate to={ACADEMY_URL} replace />} />
-          <Route path="admin" element={<Admin />} />
           {/* old links keep working */}
           <Route path="login" element={<Navigate to="/auth" replace />} />
           <Route path="signup" element={<Navigate to="/auth?mode=signup" replace />} />
