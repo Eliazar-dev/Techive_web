@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react'
 import { api } from '../lib/api'
-import { Card, Table, errText } from './adminKit'
+import { Card, Table, errText, fmt } from './adminKit'
 
 const LESSON_KINDS = { video: 'Video', text: 'Reading', file: 'File' }
 
@@ -106,7 +106,40 @@ function LessonForm({ lesson, moduleId, onSaved, onCancel }) {
         <button disabled={busy} className="btn-dark !py-2">{busy ? 'Saving…' : 'Save lesson'}</button>
         <button type="button" onClick={onCancel} className="btn-light !py-2">Cancel</button>
       </div>
+      {lesson?.id && <LessonResources lessonId={lesson.id} />}
     </form>
+  )
+}
+
+// Downloadable resources attached to a saved lesson (PDFs, cheatsheets, starter files)
+function LessonResources({ lessonId }) {
+  const [items, setItems] = useState(null)
+  const [nf, setNf] = useState({ title: '', url: '' })
+  const load = () => api(`/admin/lessons/${lessonId}/resources/`).then(setItems).catch(() => setItems([]))
+  useEffect(() => { load() }, [lessonId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const add = async () => {
+    try { await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: nf }); setNf({ title: '', url: '' }); load() }
+    catch (x) { alert(x.message) }
+  }
+  const del = async (r) => { if (confirm(`Remove "${r.title}"?`)) { await api(`/admin/resources/${r.id}/`, { method: 'DELETE' }).catch((e) => alert(e.message)); load() } }
+  return (
+    <div className="mt-2 rounded-xl border border-zinc-200 bg-white p-4 sm:col-span-2">
+      <p className="text-sm font-bold">Resources (downloads for students)</p>
+      <ul className="mt-2 space-y-1">
+        {(items || []).map((r) => (
+          <li key={r.id} className="flex items-center justify-between text-sm">
+            <a href={r.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-cyan underline">{r.title}</a>
+            <button onClick={() => del(r)} className="text-red-600"><Trash2 size={14} /></button>
+          </li>
+        ))}
+        {items?.length === 0 && <li className="text-sm text-zinc-500">No resources yet.</li>}
+      </ul>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <input required className="input flex-1 !py-1.5 text-sm" placeholder="Title (e.g. Cheat sheet PDF)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
+        <input required type="url" className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
+        <button type="button" onClick={add} className="btn-light !py-1.5 text-sm"><Plus size={14} className="inline mr-1" />Add</button>
+      </div>
+    </div>
   )
 }
 
@@ -301,6 +334,42 @@ function ProjectReview({ courseId }) {
   )
 }
 
+// Announcements for the selected course
+function AnnouncementsCard({ courseId }) {
+  const [items, setItems] = useState([])
+  const [nf, setNf] = useState({ title: '', body: '', pinned: false })
+  const [show, setShow] = useState(false)
+  const load = () => api(`/admin/announcements/?course=${courseId}`).then((r) => setItems(Array.isArray(r) ? r : [])).catch(() => setItems([]))
+  useEffect(() => { load() }, [courseId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const post = async () => {
+    try { await api('/admin/announcements/', { method: 'POST', body: { ...nf, course: courseId } }); setNf({ title: '', body: '', pinned: false }); setShow(false); load() }
+    catch (e) { alert(e.message) }
+  }
+  const del = async (a) => { if (confirm(`Delete announcement "${a.title}"?`)) { await api(`/admin/announcements/${a.id}/`, { method: 'DELETE' }).catch((e) => alert(e.message)); load() } }
+  return (
+    <Card title="Announcements" extra={<button onClick={() => setShow(!show)} className="btn-dark !px-4 !py-2"><Plus size={16} />New</button>}>
+      {show && (
+        <div className="grid gap-3 border-b border-zinc-200 bg-zinc-50 p-4">
+          <input required className="input" placeholder="Title" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
+          <textarea required rows={3} className="input" placeholder="Message to students…" value={nf.body} onChange={(e) => setNf({ ...nf, body: e.target.value })} />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={nf.pinned} onChange={(e) => setNf({ ...nf, pinned: e.target.checked })} className="h-4 w-4 accent-ink" />Pin to top</label>
+          <div><button onClick={post} className="btn-dark !py-2">Post announcement</button></div>
+        </div>
+      )}
+      <Table head={['Title', 'Author', 'Date', '']} loading={false} empty={items.length === 0}>
+        {items.map((a) => (
+          <tr key={a.id} className="hover:bg-zinc-50">
+            <td className="px-4 py-3"><p className="font-semibold">{a.pinned && <span className="mr-1 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Pinned</span>}{a.title}</p><p className="max-w-md truncate text-sm text-zinc-500">{a.body}</p></td>
+            <td className="px-4 py-3 text-sm">{a.author_name}</td>
+            <td className="px-4 py-3 text-zinc-500">{fmt(a.created_at)}</td>
+            <td className="whitespace-nowrap px-4 py-3 text-right"><button onClick={() => del(a)} className="text-red-600"><Trash2 size={16} /></button></td>
+          </tr>
+        ))}
+      </Table>
+    </Card>
+  )
+}
+
 // Main content editor
 export default function AdminContent() {
   const [courses, setCourses] = useState([])
@@ -389,6 +458,7 @@ export default function AdminContent() {
             </Table>
           </Card>
 
+          <AnnouncementsCard courseId={selectedCourse.id} />
           <ProjectReview courseId={selectedCourse.id} />
         </>
       )}
