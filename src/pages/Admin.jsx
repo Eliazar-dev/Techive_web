@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { FileText, Users, GraduationCap, Inbox, Eye, BookOpen, Copy, Trash2, Download, Check, X } from 'lucide-react'
+import { FileText, Users, GraduationCap, Inbox, Eye, BookOpen, Copy, Trash2, Download, Check, X, LayoutDashboard, MessageSquare, Calendar, Star, CreditCard, Clock, Globe, Menu, X as XIcon } from 'lucide-react'
 import { useSEO } from '../components/ui'
 import { api, tokens } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -213,6 +213,7 @@ export default function Admin() {
   useEffect(() => { document.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex,nofollow') }, [])
   const { user, ready } = useAuth()
   const [tab, setTab] = useState('overview')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   if (!ready) return <div className="min-h-screen bg-ink" />
   if (!user) return <Navigate to="/auth?next=/admin" replace />
   if (!user.is_staff) return (
@@ -220,18 +221,74 @@ export default function Admin() {
       <div><h1 className="text-3xl font-extrabold">Not authorized</h1><p className="mt-2 text-zinc-400">This area is for Techive staff only.</p></div>
     </section>
   )
+
+  const sidebarItems = [
+    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { key: 'quotes', label: 'Quotes', icon: FileText },
+    { key: 'users', label: 'Users', icon: Users },
+    { key: 'courses', label: 'Courses', icon: GraduationCap },
+    { key: 'content', label: 'Course Content', icon: BookOpen },
+    { key: 'students', label: 'Students', icon: Users },
+    { key: 'quiz', label: 'Quiz Attempts', icon: MessageSquare },
+    { key: 'sessions', label: 'Sessions', icon: Calendar },
+    { key: 'ratings', label: 'Ratings', icon: Star },
+    { key: 'payments', label: 'Payments', icon: CreditCard },
+    { key: 'waitlist', label: 'Waitlist', icon: Clock },
+    { key: 'pages', label: 'Pages', icon: FileText },
+    { key: 'visitors', label: 'Visitors', icon: Eye },
+  ]
+
   return (
-    <>
-      <section className="bg-ink pb-10 pt-36 text-white md:pt-44">
-        <div className="container-x"><h1 className="text-3xl font-extrabold sm:text-4xl">Admin dashboard</h1><p className="mt-1 text-zinc-400">Signed in as {user.email}</p></div>
-      </section>
-      <section className="min-h-[60vh] bg-zinc-100 pb-20">
-        <div className="container-x">
-          <div className="-mt-5 mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 shadow-sm ring-1 ring-zinc-200" role="tablist">
-            {TABS.map(([k, l]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-semibold transition ${tab === k ? 'bg-ink text-white' : 'text-zinc-600 hover:bg-zinc-100'}`}>{l}</button>
-            ))}
+    <div className="flex min-h-screen bg-zinc-100">
+      {/* Mobile menu button */}
+      <button
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        className="fixed left-4 top-4 z-50 rounded-lg bg-white p-2 shadow-lg md:hidden"
+      >
+        {sidebarOpen ? <XIcon size={20} /> : <Menu size={20} />}
+      </button>
+
+      {/* Sidebar */}
+      <aside className={`fixed inset-y-0 left-0 z-40 w-64 transform bg-ink text-white transition-transform duration-200 md:relative md:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex h-full flex-col">
+          <div className="border-b border-zinc-800 p-6">
+            <h1 className="text-xl font-extrabold">Techive Admin</h1>
+            <p className="mt-1 text-sm text-zinc-400">{user.email}</p>
           </div>
+          <nav className="flex-1 overflow-y-auto p-4">
+            <ul className="space-y-1">
+              {sidebarItems.map(({ key, label, icon: Icon }) => (
+                <li key={key}>
+                  <button
+                    onClick={() => { setTab(key); setSidebarOpen(false) }}
+                    className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold transition ${tab === key ? 'bg-brand-grad text-white' : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'}`}
+                  >
+                    <Icon size={18} />
+                    {label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="border-t border-zinc-800 p-4">
+            <button onClick={() => window.location.href = '/'} className="w-full rounded-lg bg-zinc-800 px-4 py-2 text-sm font-semibold text-zinc-300 hover:bg-zinc-700">
+              ← Back to site
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Overlay for mobile */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Main content */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="p-6 md:p-10">
           {tab === 'overview' && <Overview />}
           {tab === 'quotes' && <Quotes />}
           {tab === 'users' && <UsersTab />}
@@ -248,7 +305,7 @@ export default function Admin() {
             extra={(d) => <button onClick={() => navigator.clipboard?.writeText(d.results.map((r) => r.email).join(', '))} className="flex items-center gap-2 text-sm font-semibold text-zinc-600 hover:text-ink"><Copy size={16} />Copy page emails</button>}
             row={(w) => <><td className="px-4 py-3 font-medium">{w.email}</td><td className="px-4 py-3">{w.name || '—'}</td><td className="px-4 py-3">{w.course || '—'}</td><td className="px-4 py-3 text-zinc-500">{fmt(w.created_at)}</td></>} />}
         </div>
-      </section>
-    </>
+      </main>
+    </div>
   )
 }
