@@ -127,6 +127,17 @@ function UsersTab() {
   const [page, setPage] = useState(1)
   const [d, load] = useList('/admin/users/', page)
   const [busy, setBusy] = useState(false)
+  const [showNew, setShowNew] = useState(false)
+  const [nf, setNf] = useState({ name: '', email: '', phone: '', password: '' })
+  const [nerr, setNerr] = useState('')
+  const createUser = async (e) => {
+    e.preventDefault(); setBusy(true); setNerr('')
+    const [first_name, ...rest] = nf.name.trim().split(/\s+/)
+    try {
+      await api('/admin/users/', { method: 'POST', body: { email: nf.email, first_name: first_name || '', last_name: rest.join(' '), phone: nf.phone, password: nf.password } })
+      setShowNew(false); setNf({ name: '', email: '', phone: '', password: '' }); load()
+    } catch (x) { setNerr(x.data?.detail || x.message) } finally { setBusy(false) }
+  }
   const del = async (u) => {
     if (!confirm(`Delete ${u.email}? This cannot be undone.`)) return
     setBusy(true)
@@ -156,14 +167,28 @@ function UsersTab() {
     <div className="rounded-2xl border border-zinc-200 bg-white">
       <div className="flex items-center justify-between border-b border-zinc-200 p-4">
         <h2 className="font-bold">Users</h2>
-        <button onClick={downloadCSV} className="btn-light !py-2"><Download size={16} className="mr-2" />Download CSV</button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowNew(!showNew)} className="btn-light !py-2"><Users size={16} className="mr-2" />{showNew ? 'Close' : 'New account'}</button>
+          <button onClick={downloadCSV} className="btn-light !py-2"><Download size={16} className="mr-2" />Download CSV</button>
+        </div>
       </div>
+      {showNew && (
+        <form onSubmit={createUser} className="grid gap-3 border-b border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2">
+          <p className="text-sm font-bold text-zinc-600 sm:col-span-2">Create an account (e.g. a tutor) — they sign in at academy.techiveitsolution.co.ke/tutor with this email + password.</p>
+          <input required className="input" placeholder="Full name" value={nf.name} onChange={(e) => setNf({ ...nf, name: e.target.value })} />
+          <input required type="email" className="input" placeholder="Email" value={nf.email} onChange={(e) => setNf({ ...nf, email: e.target.value })} />
+          <input className="input" placeholder="Phone (optional)" value={nf.phone} onChange={(e) => setNf({ ...nf, phone: e.target.value })} />
+          <input required type="text" minLength={8} className="input" placeholder="Password (min 8 chars)" value={nf.password} onChange={(e) => setNf({ ...nf, password: e.target.value })} />
+          {nerr && <p role="alert" className="text-sm text-red-600 sm:col-span-2">{nerr}</p>}
+          <div className="sm:col-span-2"><button disabled={busy} className="btn-dark !py-2">{busy ? 'Creating…' : 'Create account'}</button></div>
+        </form>
+      )}
       <Table head={['Email', 'Name', 'Role', 'Quotes', 'Joined', 'Last login', '']} loading={d.loading} error={d.error} empty={!d.loading && !d.error && d.results.length === 0}>
         {d.results.map((u) => (
           <tr key={u.id} className="hover:bg-zinc-50">
             <td className="px-4 py-3 font-medium">{u.email}</td>
             <td className="px-4 py-3">{`${u.first_name} ${u.last_name}`.trim() || '—'}</td>
-            <td className="px-4 py-3">{u.is_staff ? 'Staff' : 'Client'}</td>
+            <td className="px-4 py-3">{u.is_staff ? 'Staff' : u.is_tutor ? 'Tutor' : 'Client'}</td>
             <td className="px-4 py-3">{u.quotes}</td>
             <td className="px-4 py-3 text-zinc-500">{fmt(u.date_joined)}</td>
             <td className="px-4 py-3 text-zinc-500">{fmt(u.last_login)}</td>
