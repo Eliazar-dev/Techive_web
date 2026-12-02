@@ -172,7 +172,7 @@ function LessonResources({ lessonId }) {
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
         <input required className="input flex-1 !py-1.5 text-sm" placeholder="Title (e.g. Cheat sheet PDF)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
-        <input required type="url" className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file (optional if uploading PDF)" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
+        <input type="url" className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file (optional if uploading PDF)" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
         <button type="button" onClick={add} className="btn-light !py-1.5 text-sm"><Plus size={14} className="inline mr-1" />Add</button>
       </div>
       <p className="mt-2 text-xs text-zinc-500">Tip: You can add a resource with just a title, then upload a PDF to it. Or paste an external link.</p>
