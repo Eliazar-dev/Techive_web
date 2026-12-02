@@ -115,6 +115,7 @@ function LessonForm({ lesson, moduleId, onSaved, onCancel }) {
 function LessonResources({ lessonId }) {
   const [items, setItems] = useState(null)
   const [nf, setNf] = useState({ title: '', url: '' })
+  const [uploading, setUploading] = useState(null)
   const load = () => api(`/admin/lessons/${lessonId}/resources/`).then(setItems).catch(() => setItems([]))
   useEffect(() => { load() }, [lessonId]) // eslint-disable-line react-hooks/exhaustive-deps
   const add = async () => {
@@ -122,23 +123,59 @@ function LessonResources({ lessonId }) {
     catch (x) { alert(x.message) }
   }
   const del = async (r) => { if (confirm(`Remove "${r.title}"?`)) { await api(`/admin/resources/${r.id}/`, { method: 'DELETE' }).catch((e) => alert(e.message)); load() } }
+  const uploadPDF = async (r, file) => {
+    setUploading(r.id)
+    try {
+      const reader = new FileReader()
+      reader.onload = async (e) => {
+        const base64 = e.target.result.split(',')[1]
+        await api(`/admin/resources/${r.id}/pdf/`, { method: 'POST', body: { data: base64, name: file.name } })
+        load()
+        setUploading(null)
+      }
+      reader.readAsDataURL(file)
+    } catch (x) { alert(x.message); setUploading(null) }
+  }
+  const removePDF = async (r) => {
+    if (confirm(`Remove PDF from "${r.title}"?`)) {
+      await api(`/admin/resources/${r.id}/pdf/`, { method: 'DELETE' }).catch((e) => alert(e.message))
+      load()
+    }
+  }
   return (
     <div className="mt-2 rounded-xl border border-zinc-200 bg-white p-4 sm:col-span-2">
       <p className="text-sm font-bold">Resources (downloads for students)</p>
-      <ul className="mt-2 space-y-1">
+      <ul className="mt-2 space-y-2">
         {(items || []).map((r) => (
-          <li key={r.id} className="flex items-center justify-between text-sm">
-            <a href={r.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-cyan underline">{r.title}</a>
-            <button onClick={() => del(r)} className="text-red-600"><Trash2 size={14} /></button>
+          <li key={r.id} className="rounded-lg border border-zinc-100 p-3">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold text-sm">{r.title}</p>
+              <button onClick={() => del(r)} className="text-red-600"><Trash2 size={14} /></button>
+            </div>
+            {r.url && <a href={r.url} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-brand-cyan underline">External link</a>}
+            {r.has_pdf ? (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-xs text-emerald-600">✓ PDF uploaded</span>
+                <button onClick={() => removePDF(r)} className="text-xs text-red-600 underline">Remove</button>
+              </div>
+            ) : (
+              <div className="mt-2">
+                <label className="cursor-pointer text-xs font-semibold text-brand-cyan underline">
+                  {uploading === r.id ? 'Uploading…' : 'Upload PDF'}
+                  <input type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files[0] && uploadPDF(r, e.target.files[0])} disabled={uploading === r.id} />
+                </label>
+              </div>
+            )}
           </li>
         ))}
         {items?.length === 0 && <li className="text-sm text-zinc-500">No resources yet.</li>}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
         <input required className="input flex-1 !py-1.5 text-sm" placeholder="Title (e.g. Cheat sheet PDF)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
-        <input required type="url" className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
+        <input required type="url" className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file (optional if uploading PDF)" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
         <button type="button" onClick={add} className="btn-light !py-1.5 text-sm"><Plus size={14} className="inline mr-1" />Add</button>
       </div>
+      <p className="mt-2 text-xs text-zinc-500">Tip: You can add a resource with just a title, then upload a PDF to it. Or paste an external link.</p>
     </div>
   )
 }
