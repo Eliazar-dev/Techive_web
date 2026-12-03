@@ -124,17 +124,22 @@ function LessonResources({ lessonId, isNew = false }) {
     try {
       const reader = new FileReader()
       reader.onload = async (e) => {
-        const base64 = e.target.result.split(',')[1]
-        const name = file.name.replace(/\.pdf$/i, '')
-        await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: { title: name } })
-        const resources = await api(`/admin/lessons/${lessonId}/resources/`)
-        const newResource = resources.find((r) => r.title === name)
-        if (newResource) {
-          await api(`/admin/resources/${newResource.id}/pdf/`, { method: 'POST', body: { data: base64, name: file.name } })
+        try {
+          const base64 = e.target.result.split(',')[1]
+          const name = file.name.replace(/\.pdf$/i, '')
+          // Create resource first
+          const resource = await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: { title: name } })
+          // Upload PDF to the created resource
+          await api(`/admin/resources/${resource.id}/pdf/`, { method: 'POST', body: { data: base64, name: file.name } })
+          load()
+          setUploading(false)
+        } catch (err) {
+          console.error('Upload error:', err)
+          alert('Upload failed: ' + (err.message || 'Unknown error'))
+          setUploading(false)
         }
-        load()
-        setUploading(false)
       }
+      reader.onerror = () => { alert('Failed to read file.'); setUploading(false) }
       reader.readAsDataURL(file)
     } catch (x) { alert(x.message); setUploading(false) }
   }
