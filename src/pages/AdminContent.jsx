@@ -127,8 +127,8 @@ function LessonResources({ lessonId, isNew = false }) {
         try {
           const base64 = e.target.result.split(',')[1]
           const name = file.name.replace(/\.pdf$/i, '')
-          // Create resource first
-          const resource = await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: { title: name } })
+          // Create resource first with empty URL
+          const resource = await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: { title: name, url: '' } })
           // Upload PDF to the created resource
           await api(`/admin/resources/${resource.id}/pdf/`, { method: 'POST', body: { data: base64, name: file.name } })
           load()
