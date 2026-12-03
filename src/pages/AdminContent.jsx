@@ -119,6 +119,7 @@ function LessonResources({ lessonId, isNew = false }) {
   useEffect(() => { load() }, [lessonId]) // eslint-disable-line react-hooks/exhaustive-deps
   const uploadPDF = async (file) => {
     if (!lessonId) { alert('Save the lesson first, then upload resources.'); return }
+    if (file.size > 3 * 1024 * 1024) { alert('File too large. Maximum size is 3MB.'); return }
     setUploading(true)
     try {
       const reader = new FileReader()
@@ -170,6 +171,7 @@ function LessonResources({ lessonId, isNew = false }) {
           {uploading ? 'Uploading…' : 'Upload PDF'}
           <input type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files[0] && uploadPDF(e.target.files[0])} disabled={uploading || isNew} />
         </label>
+        <p className="mt-2 text-xs text-zinc-500">Maximum file size: 3MB. Large files may take longer to upload.</p>
       </div>
     </div>
   )
