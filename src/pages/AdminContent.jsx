@@ -114,29 +114,30 @@ function LessonForm({ lesson, moduleId, onSaved, onCancel }) {
 // Downloadable resources attached to a lesson (PDFs, cheatsheets, starter files)
 function LessonResources({ lessonId, isNew = false }) {
   const [items, setItems] = useState(null)
-  const [nf, setNf] = useState({ title: '' })
-  const [uploading, setUploading] = useState(null)
+  const [uploading, setUploading] = useState(false)
   const load = () => { if (lessonId) api(`/admin/lessons/${lessonId}/resources/`).then(setItems).catch(() => setItems([])) }
   useEffect(() => { load() }, [lessonId]) // eslint-disable-line react-hooks/exhaustive-deps
-  const add = async () => {
-    if (!lessonId) { alert('Save the lesson first, then add resources.'); return }
-    try { await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: nf }); setNf({ title: '' }); load() }
-    catch (x) { alert(x.message) }
-  }
-  const del = async (r) => { if (confirm(`Remove "${r.title}"?`)) { await api(`/admin/resources/${r.id}/`, { method: 'DELETE' }).catch((e) => alert(e.message)); load() } }
-  const uploadPDF = async (r, file) => {
-    setUploading(r.id)
+  const uploadPDF = async (file) => {
+    if (!lessonId) { alert('Save the lesson first, then upload resources.'); return }
+    setUploading(true)
     try {
       const reader = new FileReader()
       reader.onload = async (e) => {
         const base64 = e.target.result.split(',')[1]
-        await api(`/admin/resources/${r.id}/pdf/`, { method: 'POST', body: { data: base64, name: file.name } })
+        const name = file.name.replace(/\.pdf$/i, '')
+        await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: { title: name } })
+        const resources = await api(`/admin/lessons/${lessonId}/resources/`)
+        const newResource = resources.find((r) => r.title === name)
+        if (newResource) {
+          await api(`/admin/resources/${newResource.id}/pdf/`, { method: 'POST', body: { data: base64, name: file.name } })
+        }
         load()
-        setUploading(null)
+        setUploading(false)
       }
       reader.readAsDataURL(file)
-    } catch (x) { alert(x.message); setUploading(null) }
+    } catch (x) { alert(x.message); setUploading(false) }
   }
+  const del = async (r) => { if (confirm(`Remove "${r.title}"?`)) { await api(`/admin/resources/${r.id}/`, { method: 'DELETE' }).catch((e) => alert(e.message)); load() } }
   const removePDF = async (r) => {
     if (confirm(`Remove PDF from "${r.title}"?`)) {
       await api(`/admin/resources/${r.id}/pdf/`, { method: 'DELETE' }).catch((e) => alert(e.message))
@@ -146,7 +147,7 @@ function LessonResources({ lessonId, isNew = false }) {
   return (
     <div className="mt-2 rounded-xl border border-zinc-200 bg-white p-4 sm:col-span-2">
       <p className="text-sm font-bold">Resources (downloads for students)</p>
-      {isNew && <p className="mt-1 text-xs text-zinc-500">Save the lesson above first, then add resources here.</p>}
+      {isNew && <p className="mt-1 text-xs text-zinc-500">Save the lesson above first, then upload resources here.</p>}
       <ul className="mt-2 space-y-2">
         {(items || []).map((r) => (
           <li key={r.id} className="rounded-lg border border-zinc-100 p-3">
@@ -159,23 +160,17 @@ function LessonResources({ lessonId, isNew = false }) {
                 <span className="text-xs text-emerald-600">✓ PDF uploaded</span>
                 <button onClick={() => removePDF(r)} className="text-xs text-red-600 underline">Remove</button>
               </div>
-            ) : (
-              <div className="mt-2">
-                <label className="cursor-pointer text-xs font-semibold text-brand-cyan underline">
-                  {uploading === r.id ? 'Uploading…' : 'Upload PDF'}
-                  <input type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files[0] && uploadPDF(r, e.target.files[0])} disabled={uploading === r.id} />
-                </label>
-              </div>
-            )}
+            ) : null}
           </li>
         ))}
         {items?.length === 0 && !isNew && <li className="text-sm text-zinc-500">No resources yet.</li>}
       </ul>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <input required disabled={isNew} className="input flex-1 !py-1.5 text-sm" placeholder="Title (e.g. Cheat sheet PDF)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
-        <button type="button" disabled={isNew} onClick={add} className="btn-light !py-1.5 text-sm"><Plus size={14} className="inline mr-1" />Add</button>
+      <div className="mt-3">
+        <label className="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100">
+          {uploading ? 'Uploading…' : 'Upload PDF'}
+          <input type="file" accept=".pdf" className="hidden" onChange={(e) => e.target.files[0] && uploadPDF(e.target.files[0])} disabled={uploading || isNew} />
+        </label>
       </div>
-      <p className="mt-2 text-xs text-zinc-500">Add a resource with a title, then upload a PDF file for students to download.</p>
     </div>
   )
 }
