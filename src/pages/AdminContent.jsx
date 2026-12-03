@@ -114,13 +114,13 @@ function LessonForm({ lesson, moduleId, onSaved, onCancel }) {
 // Downloadable resources attached to a lesson (PDFs, cheatsheets, starter files)
 function LessonResources({ lessonId, isNew = false }) {
   const [items, setItems] = useState(null)
-  const [nf, setNf] = useState({ title: '', url: '' })
+  const [nf, setNf] = useState({ title: '' })
   const [uploading, setUploading] = useState(null)
   const load = () => { if (lessonId) api(`/admin/lessons/${lessonId}/resources/`).then(setItems).catch(() => setItems([])) }
   useEffect(() => { load() }, [lessonId]) // eslint-disable-line react-hooks/exhaustive-deps
   const add = async () => {
     if (!lessonId) { alert('Save the lesson first, then add resources.'); return }
-    try { await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: nf }); setNf({ title: '', url: '' }); load() }
+    try { await api(`/admin/lessons/${lessonId}/resources/`, { method: 'POST', body: nf }); setNf({ title: '' }); load() }
     catch (x) { alert(x.message) }
   }
   const del = async (r) => { if (confirm(`Remove "${r.title}"?`)) { await api(`/admin/resources/${r.id}/`, { method: 'DELETE' }).catch((e) => alert(e.message)); load() } }
@@ -154,7 +154,6 @@ function LessonResources({ lessonId, isNew = false }) {
               <p className="font-semibold text-sm">{r.title}</p>
               <button onClick={() => del(r)} className="text-red-600"><Trash2 size={14} /></button>
             </div>
-            {r.url && <a href={r.url} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-brand-cyan underline">External link</a>}
             {r.has_pdf ? (
               <div className="mt-2 flex items-center gap-2">
                 <span className="text-xs text-emerald-600">✓ PDF uploaded</span>
@@ -174,10 +173,9 @@ function LessonResources({ lessonId, isNew = false }) {
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
         <input required disabled={isNew} className="input flex-1 !py-1.5 text-sm" placeholder="Title (e.g. Cheat sheet PDF)" value={nf.title} onChange={(e) => setNf({ ...nf, title: e.target.value })} />
-        <input type="url" disabled={isNew} className="input flex-1 !py-1.5 text-sm" placeholder="https://… link to file (optional if uploading PDF)" value={nf.url} onChange={(e) => setNf({ ...nf, url: e.target.value })} />
         <button type="button" disabled={isNew} onClick={add} className="btn-light !py-1.5 text-sm"><Plus size={14} className="inline mr-1" />Add</button>
       </div>
-      <p className="mt-2 text-xs text-zinc-500">Tip: You can add a resource with just a title, then upload a PDF to it. Or paste an external link.</p>
+      <p className="mt-2 text-xs text-zinc-500">Add a resource with a title, then upload a PDF file for students to download.</p>
     </div>
   )
 }
