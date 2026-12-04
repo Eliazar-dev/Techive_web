@@ -362,7 +362,7 @@ function Certificates() {
           <button
             onClick={() => selectedUser && selectedCourse && generateCode(selectedUser, selectedCourse)}
             disabled={!selectedUser || !selectedCourse || generating[selectedUser]}
-            className="btn-dark !py-2"
+            className="btn-dark !py-2 !px-4 text-sm"
           >
             {generating[selectedUser] ? 'Generating…' : 'Generate Code'}
           </button>
