@@ -293,8 +293,8 @@ function Certificates() {
   const load = () => {
     api('/admin/certificates/templates/list/').then(setTemplates).catch(() => setTemplates([]))
     api('/admin/certificates/codes/list/').then(setCodes).catch(() => setCodes([]))
-    api('/admin/courses/').then(setCourses).catch(() => setCourses([]))
-    api('/admin/users/').then((r) => setUsers(Array.isArray(r) ? r : r.results || [])).catch(() => setUsers([]))
+    api('/admin/courses/?page=1').then((r) => setCourses(Array.isArray(r) ? r : r.results || [])).catch(() => setCourses([]))
+    api('/admin/users/?page=1').then((r) => setUsers(Array.isArray(r) ? r : r.results || [])).catch(() => setUsers([]))
   }
   useEffect(() => { load() }, [])
 
