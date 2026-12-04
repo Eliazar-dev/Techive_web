@@ -280,4 +280,109 @@ function Ratings() {
   )
 }
 
-export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : <Students /> }
+function Certificates() {
+  const [templates, setTemplates] = useState([])
+  const [codes, setCodes] = useState([])
+  const [courses, setCourses] = useState([])
+  const [selectedCourse, setSelectedCourse] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [generating, setGenerating] = useState({})
+  const [users, setUsers] = useState([])
+  const [selectedUser, setSelectedUser] = useState('')
+
+  const load = () => {
+    api('/admin/certificates/templates/list/').then(setTemplates).catch(() => setTemplates([]))
+    api('/admin/certificates/codes/list/').then(setCodes).catch(() => setCodes([]))
+    api('/admin/courses/').then(setCourses).catch(() => setCourses([]))
+    api('/admin/users/').then((r) => setUsers(Array.isArray(r) ? r : r.results || [])).catch(() => setUsers([]))
+  }
+  useEffect(() => { load() }, [])
+
+  const uploadTemplate = async (e) => {
+    const file = e.target.files[0]
+    if (!file || !selectedCourse) { alert('Select a course first'); return }
+    setUploading(true)
+    try {
+      const reader = new FileReader()
+      reader.onload = async (ev) => {
+        const base64 = ev.target.result.split(',')[1]
+        await api('/admin/certificates/templates/', { method: 'POST', body: { course: selectedCourse, pdf_data: base64, pdf_name: file.name } })
+        load()
+        setUploading(false)
+      }
+      reader.readAsDataURL(file)
+    } catch (x) { alert(x.message); setUploading(false) }
+  }
+
+  const generateCode = async (userId, courseId) => {
+    setGenerating({ ...generating, [userId]: true })
+    try {
+      const r = await api('/admin/certificates/codes/', { method: 'POST', body: { user: userId, course: courseId } })
+      alert(`Certificate code generated: ${r.code}\nVerify URL: ${r.verify_url}`)
+      load()
+    } catch (x) { alert(x.message) } finally { setGenerating({ ...generating, [userId]: false }) }
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card title="Certificate Templates">
+        <div className="flex gap-4 mb-4">
+          <select value={selectedCourse} onChange={(e) => setSelectedCourse(e.target.value)} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+            <option value="">Select course…</option>
+            {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <label className="cursor-pointer rounded-lg bg-brand-grad px-4 py-2 text-sm font-semibold text-white hover:brightness-110">
+            {uploading ? 'Uploading…' : 'Upload PDF'}
+            <input type="file" accept=".pdf" className="hidden" onChange={uploadTemplate} disabled={uploading || !selectedCourse} />
+          </label>
+        </div>
+        {templates.length === 0 && <p className="text-sm text-zinc-500">No templates uploaded yet.</p>}
+        <Table head={['Course', 'File', 'Status', 'Uploaded']} loading={false} error="" empty={templates.length === 0}>
+          {templates.map((t) => (
+            <tr key={t.id} className="hover:bg-zinc-50">
+              <td className="px-4 py-3 font-semibold">{t.course_name}</td>
+              <td className="px-4 py-3">{t.pdf_name}</td>
+              <td className="px-4 py-3">{t.is_active ? <span className="text-emerald-600">Active</span> : <span className="text-zinc-400">Inactive</span>}</td>
+              <td className="px-4 py-3 text-zinc-500">{fmt(t.created_at)}</td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+
+      <Card title="Certificate Codes">
+        <div className="mb-4 flex gap-4">
+          <select value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+            <option value="">Select student…</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.email} ({u.first_name} {u.last_name})</option>)}
+          </select>
+          <select value={selectedCourse} onChange={(e) => setSelectedCourse(e.target.value)} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+            <option value="">Select course…</option>
+            {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <button
+            onClick={() => selectedUser && selectedCourse && generateCode(selectedUser, selectedCourse)}
+            disabled={!selectedUser || !selectedCourse || generating[selectedUser]}
+            className="btn-dark !py-2"
+          >
+            {generating[selectedUser] ? 'Generating…' : 'Generate Code'}
+          </button>
+        </div>
+        {codes.length === 0 && <p className="text-sm text-zinc-500">No codes generated yet.</p>}
+        <Table head={['Code', 'Student', 'Course', 'Downloaded', 'Emailed', 'Verify URL']} loading={false} error="" empty={codes.length === 0}>
+          {codes.map((c) => (
+            <tr key={c.id} className="hover:bg-zinc-50">
+              <td className="px-4 py-3 font-mono font-bold">{c.code}</td>
+              <td className="px-4 py-3"><p className="font-semibold">{c.user_name || c.user_email}</p><p className="text-xs text-zinc-500">{c.user_email}</p></td>
+              <td className="px-4 py-3">{c.course_name}</td>
+              <td className="px-4 py-3">{c.downloaded ? <span className="text-emerald-600">✓</span> : <span className="text-zinc-400">—</span>}</td>
+              <td className="px-4 py-3">{c.emailed ? <span className="text-emerald-600">✓</span> : <span className="text-zinc-400">—</span>}</td>
+              <td className="px-4 py-3"><a href={c.verify_url} target="_blank" rel="noreferrer" className="text-brand-cyan underline text-xs">{c.verify_url}</a></td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+    </div>
+  )
+}
+
+export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : view === 'certificates' ? <Certificates /> : <Students /> }

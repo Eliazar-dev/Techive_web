@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { FileText, Users, GraduationCap, Inbox, Eye, BookOpen, Copy, Trash2, Download, Check, X, LayoutDashboard, MessageSquare, Calendar, Star, CreditCard, Clock, Globe, Menu, X as XIcon } from 'lucide-react'
+import { FileText, Users, GraduationCap, Inbox, Eye, BookOpen, Copy, Trash2, Download, Check, X, LayoutDashboard, MessageSquare, Calendar, Star, CreditCard, Clock, Globe, Menu, X as XIcon, Award } from 'lucide-react'
 import { useSEO } from '../components/ui'
 import { api, tokens } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -233,6 +233,7 @@ export default function Admin() {
     { key: 'sessions', label: 'Sessions', icon: Calendar },
     { key: 'ratings', label: 'Ratings', icon: Star },
     { key: 'payments', label: 'Payments', icon: CreditCard },
+    { key: 'certificates', label: 'Certificates', icon: Award },
     { key: 'waitlist', label: 'Waitlist', icon: Clock },
     { key: 'pages', label: 'Pages', icon: FileText },
     { key: 'visitors', label: 'Visitors', icon: Eye },
@@ -299,6 +300,7 @@ export default function Admin() {
           {tab === 'sessions' && <AdminAcademy view="sessions" />}
           {tab === 'ratings' && <AdminAcademy view="ratings" />}
           {tab === 'payments' && <AdminAcademy view="payments" />}
+          {tab === 'certificates' && <AdminAcademy view="certificates" />}
           {tab === 'pages' && <AdminPages view="pages" />}
           {tab === 'visitors' && <AdminPages view="visitors" />}
           {tab === 'waitlist' && <Simple title="Academy waitlist" path="/admin/waitlist/" head={['Email', 'Name', 'Interested in', 'Joined']}
