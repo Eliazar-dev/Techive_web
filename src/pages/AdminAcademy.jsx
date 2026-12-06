@@ -385,7 +385,67 @@ function Certificates() {
   )
 }
 
-export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : view === 'certificates' ? <Certificates /> : view === 'students' ? <StudentsExport /> : <Students /> }
+export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : view === 'certificates' ? <Certificates /> : view === 'students' ? <StudentsExport /> : view === 'sms' ? <SMS /> : <Students /> }
+
+function SMS() {
+  const [courses, setCourses] = useState([])
+  const [courseId, setCourseId] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState('')
+  const [result, setResult] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => { api('/admin/courses/?page=1').then((r) => setCourses(Array.isArray(r) ? r : r.results || [])).catch(() => {}) }, [])
+  const post = async (path, body, kind) => {
+    setBusy(kind); setErr(''); setResult(null)
+    try {
+      const r = await api(path, { method: 'POST', body })
+      setResult(r)
+    } catch (x) { setErr(x.data?.detail || x.message || 'Send failed') } finally { setBusy('') }
+  }
+  const segments = Math.max(1, Math.ceil(msg.length / 160))
+  return (
+    <div className="space-y-6">
+      <Card title="SMS messaging (Africa's Talking)">
+        <p className="mb-4 text-sm text-zinc-500">Send SMS reminders to registered students. Messages go to students' phone numbers on their accounts.</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-semibold">Audience</label>
+            <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm">
+              <option value="">All registered students</option>
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="flex items-end">
+            <button onClick={() => post('/admin/sms/payment-reminders/', { course: courseId || undefined }, 'payrem')} disabled={!!busy}
+              className="btn-light w-full !py-3">
+              {busy === 'payrem' ? 'Sending…' : "Send payment reminders"}
+            </button>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-zinc-500">Payment reminders go only to students with unpaid or part-paid registrations on paid courses.</p>
+      </Card>
+      <Card title="Custom announcement SMS">
+        <textarea value={msg} onChange={(e) => setMsg(e.target.value)} rows={5} maxLength={918}
+          placeholder="e.g. Techive Academy: Classes start Dec 30! Recorded video lessons & notes are ready. Log in: academy.techiveitsolution.co.ke"
+          className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm" />
+        <div className="mt-2 flex items-center justify-between">
+          <p className="text-xs text-zinc-500">{msg.length}/918 chars · ~{segments} SMS segment{segments > 1 ? 's' : ''} per recipient</p>
+          <button onClick={() => post('/admin/sms/blast/', { message: msg, course: courseId || undefined }, 'blast')} disabled={!!busy || !msg.trim()}
+            className="btn-dark !py-2">{busy === 'blast' ? 'Sending…' : 'Send SMS'}</button>
+        </div>
+      </Card>
+      {err && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{err}</div>}
+      {result && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+          <p className="font-bold">Sent to {result.sent ?? 0} recipient(s){result.total ? ` of ${result.total}` : ''}.</p>
+          {result.by_course && Object.entries(result.by_course).map(([c, r]) => <p key={c} className="mt-1 text-xs">{c}: {r.sent} sent{r.failed ? `, ${r.failed} failed` : ''}</p>)}
+          {result.failed?.length > 0 && <p className="mt-1 text-xs">Failed: {result.failed.join(', ')}</p>}
+          {result.errors?.length > 0 && result.errors.map((e) => <p key={e} className="mt-1 text-xs text-red-600">{e}</p>)}
+        </div>
+      )}
+    </div>
+  )
+}
 
 function StudentsExport() {
   const [courses, setCourses] = useState([])
