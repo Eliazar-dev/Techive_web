@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { FileText, Users, GraduationCap, Inbox, Eye, BookOpen, Copy, Trash2, Download, Check, X, LayoutDashboard, MessageSquare, Calendar, Star, CreditCard, Clock, Globe, Menu, X as XIcon, Award, Smartphone } from 'lucide-react'
+import { FileText, Users, GraduationCap, Inbox, Eye, BookOpen, Copy, Trash2, Download, Check, X, LayoutDashboard, MessageSquare, Calendar, Star, CreditCard, Clock, Globe, Menu, X as XIcon, Award, Smartphone, UserCheck } from 'lucide-react'
 import { useSEO } from '../components/ui'
 import { api, tokens } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -9,6 +9,7 @@ import { STATUSES, pill, fmt, useList, Pager, Table } from './adminKit'
 import AdminAcademy from './AdminAcademy'
 import AdminPages from './AdminPages'
 import AdminContent from './AdminContent'
+import Tutors from './Tutors'
 
 function Overview() {
   const [s, setS] = useState(null)
@@ -228,6 +229,7 @@ export default function Admin() {
     { key: 'users', label: 'Users', icon: Users },
     { key: 'courses', label: 'Courses', icon: GraduationCap },
     { key: 'content', label: 'Course Content', icon: BookOpen },
+    { key: 'tutors', label: 'Tutors', icon: UserCheck },
     { key: 'students', label: 'Students', icon: Users },
     { key: 'sms', label: 'SMS', icon: Smartphone },
     { key: 'quiz', label: 'Quiz Attempts', icon: MessageSquare },
@@ -296,6 +298,7 @@ export default function Admin() {
           {tab === 'users' && <UsersTab />}
           {tab === 'courses' && <AdminAcademy view="courses" />}
           {tab === 'content' && <AdminContent />}
+          {tab === 'tutors' && <Tutors />}
           {tab === 'students' && <AdminAcademy view="students" />}
           {tab === 'sms' && <AdminAcademy view="sms" />}
           {tab === 'quiz' && <AdminAcademy view="quiz" />}
