@@ -388,10 +388,13 @@ function Certificates() {
 export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : view === 'certificates' ? <Certificates /> : view === 'students' ? <StudentsExport /> : <Students /> }
 
 function StudentsExport() {
-  const downloadCSV = () => {
-    const token = tokens.get()
-    fetch(`${import.meta.env.VITE_API_URL}/admin/students/export/`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.blob()).then((b) => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'students.csv'; a.click(); URL.revokeObjectURL(u) })
+  const downloadCSV = async () => {
+    const t = tokens.get()
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/admin/students/export/`, { headers: { Authorization: `Bearer ${t?.access}` } })
+    if (!res.ok) { alert('Download failed — please log in again'); return }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a'); a.href = url; a.download = `students-${new Date().toISOString().split('T')[0]}.csv`; a.click(); URL.revokeObjectURL(url)
   }
   return (
     <div>
