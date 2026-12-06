@@ -134,7 +134,7 @@ function UsersTab() {
     e.preventDefault(); setBusy(true); setNerr('')
     const [first_name, ...rest] = nf.name.trim().split(/\s+/)
     try {
-      await api('/admin/users/', { method: 'POST', body: { email: nf.email, first_name: first_name || '', last_name: rest.join(' '), phone: nf.phone, password: nf.password } })
+      await api('/admin/tutors/create/', { method: 'POST', body: { email: nf.email, name: nf.name, password: nf.password } })
       setShowNew(false); setNf({ name: '', email: '', phone: '', password: '' }); load()
     } catch (x) { setNerr(x.data?.detail || x.message) } finally { setBusy(false) }
   }
