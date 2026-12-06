@@ -385,4 +385,18 @@ function Certificates() {
   )
 }
 
-export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : view === 'certificates' ? <Certificates /> : <Students /> }
+export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : view === 'certificates' ? <Certificates /> : view === 'students' ? <StudentsExport /> : <Students /> }
+
+function StudentsExport() {
+  const downloadCSV = () => {
+    const token = tokens.get()
+    fetch(`${import.meta.env.VITE_API_URL}/admin/students/export/`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.blob()).then((b) => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = 'students.csv'; a.click(); URL.revokeObjectURL(u) })
+  }
+  return (
+    <div>
+      <div className="mb-4 flex justify-end"><button onClick={downloadCSV} className="btn-dark !py-2"><Download size={16} className="mr-1 inline" />Download CSV</button></div>
+      <Students />
+    </div>
+  )
+}
