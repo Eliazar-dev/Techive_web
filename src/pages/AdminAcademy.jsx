@@ -402,9 +402,22 @@ function SMS() {
       setResult(r)
     } catch (x) { setErr(x.data?.detail || x.message || 'Send failed') } finally { setBusy('') }
   }
+  const testEmail = async () => {
+    setBusy('email'); setErr(''); setResult(null)
+    try {
+      const r = await api('/admin/test-email/', { method: 'POST' })
+      setResult(r)
+    } catch (x) { setErr(x.data?.detail || x.message || 'Email test failed') } finally { setBusy('') }
+  }
   const segments = Math.max(1, Math.ceil(msg.length / 160))
   return (
     <div className="space-y-6">
+      <Card title="Email configuration test">
+        <p className="mb-4 text-sm text-zinc-500">Send a test email to your own address to verify email is working before creating tutor accounts.</p>
+        <button onClick={testEmail} disabled={!!busy} className="btn-light !py-2">
+          {busy === 'email' ? 'Sending…' : 'Send test email to me'}
+        </button>
+      </Card>
       <Card title="SMS messaging (Africa's Talking)">
         <p className="mb-4 text-sm text-zinc-500">Send SMS reminders to registered students. Messages go to students' phone numbers on their accounts.</p>
         <div className="grid gap-4 md:grid-cols-2">
