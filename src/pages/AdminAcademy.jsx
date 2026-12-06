@@ -388,17 +388,28 @@ function Certificates() {
 export default function AdminAcademy({ view }) { return view === 'courses' ? <Courses /> : view === 'payments' ? <Payments /> : view === 'quiz' ? <QuizAttempts /> : view === 'sessions' ? <Sessions /> : view === 'ratings' ? <Ratings /> : view === 'certificates' ? <Certificates /> : view === 'students' ? <StudentsExport /> : <Students /> }
 
 function StudentsExport() {
+  const [courses, setCourses] = useState([])
+  const [courseId, setCourseId] = useState('')
+  useEffect(() => { api('/admin/courses/?page=1').then((r) => setCourses(Array.isArray(r) ? r : r.results || [])).catch(() => {}) }, [])
   const downloadCSV = async () => {
     const t = tokens.get()
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/admin/students/export/`, { headers: { Authorization: `Bearer ${t?.access}` } })
+    const qs = courseId ? `?course=${courseId}` : ''
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/admin/students/export/${qs}`, { headers: { Authorization: `Bearer ${t?.access}` } })
     if (!res.ok) { alert('Download failed — please log in again'); return }
     const blob = await res.blob()
     const url = URL.createObjectURL(blob)
-    const a = document.createElement('a'); a.href = url; a.download = `students-${new Date().toISOString().split('T')[0]}.csv`; a.click(); URL.revokeObjectURL(url)
+    const name = courseId ? courses.find((c) => String(c.id) === String(courseId))?.name?.replace(/\s+/g, '-').toLowerCase() || 'course' : 'all-students'
+    const a = document.createElement('a'); a.href = url; a.download = `${name}-students-${new Date().toISOString().split('T')[0]}.csv`; a.click(); URL.revokeObjectURL(url)
   }
   return (
     <div>
-      <div className="mb-4 flex justify-end"><button onClick={downloadCSV} className="btn-dark !py-2"><Download size={16} className="mr-1 inline" />Download CSV</button></div>
+      <div className="mb-4 flex items-center justify-end gap-3">
+        <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+          <option value="">All courses</option>
+          {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <button onClick={downloadCSV} className="btn-dark !py-2"><Download size={16} className="mr-1 inline" />Download CSV</button>
+      </div>
       <Students />
     </div>
   )
