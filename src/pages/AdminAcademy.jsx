@@ -4,10 +4,10 @@ import { api, tokens } from '../lib/api'
 import { fmt, useList, Pager, Table, Card, errText } from './adminKit'
 
 const MODES = { online: 'Online', physical: 'Physical', hybrid: 'Hybrid' }
-const BLANK = { name: '', slug: '', track: 'Building with AI', description: '', duration: '', mode: 'online', price: '', certificate_fee: '', referral_reward: '', quiz_pass_mark: '', quiz_max_attempts: '', quiz_time_limit: '', project_title: '', project_brief: '', project_requirements: '', tutor: '', tutor_user: '', rules: '', payment_plan: '', status: 'coming_soon', is_published: true, order: 0, next_course: '' }
+const BLANK = { name: '', slug: '', track: 'Building with AI', description: '', duration: '', mode: 'online', price: '', certificate_fee: '', referral_reward: '', quiz_pass_mark: '', quiz_max_attempts: '', quiz_time_limit: '', project_title: '', project_brief: '', project_requirements: '', tutor: '', tutor_users: [], rules: '', payment_plan: '', status: 'coming_soon', is_published: true, order: 0, next_course: '' }
 
 function CourseForm({ course, onSaved, onCancel }) {
-  const [f, setF] = useState({ ...BLANK, ...course, price: course?.price ?? '', tutor_user: course?.tutor_user ?? '', project_requirements: Array.isArray(course?.project_requirements) ? course.project_requirements.join('\n') : (course?.project_requirements || '') })
+  const [f, setF] = useState({ ...BLANK, ...course, price: course?.price ?? '', tutor_users: course?.tutor_users ?? [], project_requirements: Array.isArray(course?.project_requirements) ? course.project_requirements.join('\n') : (course?.project_requirements || '') })
   const [users, setUsers] = useState([])
   useEffect(() => { api('/admin/users/?page=1').then((r) => setUsers(Array.isArray(r) ? r : r.results || [])).catch(() => {}) }, [])
   const [busy, setBusy] = useState(false)
@@ -15,7 +15,7 @@ function CourseForm({ course, onSaved, onCancel }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   async function save(e) {
     e.preventDefault(); setBusy(true); setErr('')
-    const body = { ...f, price: f.price === '' ? null : Number(f.price), certificate_fee: f.certificate_fee === '' ? null : Number(f.certificate_fee), referral_reward: f.referral_reward === '' ? null : Number(f.referral_reward), quiz_pass_mark: f.quiz_pass_mark === '' ? null : Number(f.quiz_pass_mark), quiz_max_attempts: f.quiz_max_attempts === '' ? null : Number(f.quiz_max_attempts), quiz_time_limit: f.quiz_time_limit === '' ? null : Number(f.quiz_time_limit), order: Number(f.order) || 0, next_course: f.next_course || null, tutor_user: f.tutor_user || null, project_requirements: (f.project_requirements || '').split('\n').map((s) => s.trim()).filter(Boolean) }
+    const body = { ...f, price: f.price === '' ? null : Number(f.price), certificate_fee: f.certificate_fee === '' ? null : Number(f.certificate_fee), referral_reward: f.referral_reward === '' ? null : Number(f.referral_reward), quiz_pass_mark: f.quiz_pass_mark === '' ? null : Number(f.quiz_pass_mark), quiz_max_attempts: f.quiz_max_attempts === '' ? null : Number(f.quiz_max_attempts), quiz_time_limit: f.quiz_time_limit === '' ? null : Number(f.quiz_time_limit), order: Number(f.order) || 0, next_course: f.next_course || null, tutor_users: f.tutor_users || [], project_requirements: (f.project_requirements || '').split('\n').map((s) => s.trim()).filter(Boolean) }
     try { await api(course?.id ? `/admin/courses/${course.id}/` : '/admin/courses/', { method: course?.id ? 'PATCH' : 'POST', body }); onSaved() }
     catch (x) { setErr(errText(x)); setBusy(false) }
   }
@@ -39,7 +39,17 @@ function CourseForm({ course, onSaved, onCancel }) {
       <label className={`${L} sm:col-span-2`}>Project requirements checklist (one per line)<textarea rows={4} className="input mt-1" value={f.project_requirements} onChange={set('project_requirements')} placeholder={'Runs without errors\nIncludes comments\nHandles wrong input'} /></label>
       <label className={`${L} sm:col-span-2`}>Slug (for URL, auto-generated if blank)<input className="input mt-1" value={f.slug} onChange={set('slug')} /></label>
       <label className={L}>Tutor (display name)<input className="input mt-1" value={f.tutor} onChange={set('tutor')} /></label>
-      <label className={L}>Tutor account (gets dashboard access)<select className="input mt-1" value={f.tutor_user} onChange={set('tutor_user')}><option value="">— none —</option>{users.map((u) => <option key={u.id} value={u.id}>{u.first_name} {u.last_name} ({u.email})</option>)}</select></label>
+      <label className={`${L} sm:col-span-2`}>Tutor accounts (get dashboard access)<div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {users.map((u) => (
+          <label key={u.id} className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white p-2 text-sm hover:border-zinc-300">
+            <input type="checkbox" checked={f.tutor_users.includes(u.id)} onChange={(e) => {
+              if (e.target.checked) setF({ ...f, tutor_users: [...f.tutor_users, u.id] })
+              else setF({ ...f, tutor_users: f.tutor_users.filter((id) => id !== u.id) })
+            }} />
+            <span>{u.first_name} {u.last_name}</span>
+          </label>
+        ))}
+      </div></label>
       <label className={`${L} sm:col-span-2`}>Course rules (shown after registering)<textarea rows={3} className="input mt-1" value={f.rules} onChange={set('rules')} /></label>
       <label className={`${L} sm:col-span-2`}>Payment plan description<textarea rows={3} className="input mt-1" value={f.payment_plan} onChange={set('payment_plan')} /></label>
       <label className={L}>Status<select className="input mt-1" value={f.status} onChange={set('status')}><option value="coming_soon">Coming soon (waitlist)</option><option value="open">Open for registration</option></select></label>
