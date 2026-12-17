@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Menu, X, Mail, Phone, MapPin, LogOut, CircleUser, GraduationCap, LayoutDashboard } from 'lucide-react'
+import { ArrowRight, Menu, X, Mail, Phone, MapPin, LogOut, CircleUser, GraduationCap, LayoutDashboard, Trophy } from 'lucide-react'
 import { nav, company } from '../data'
 import { useAuth } from '../lib/auth'
 import { useContent } from '../lib/content'
 import { Avatar } from './ui'
 import Floaters from './Floaters'
+import HiveClashModal from './HiveClashModal'
 
 const ACADEMY_URL = import.meta.env.VITE_ACADEMY_URL || 'https://academy.techiveitsolution.co.ke'
+const HIVECLASH_URL = 'https://hiveclash.techiveitsolution.co.ke'
 
 const displayName = (u) => u.first_name || u.email.split('@')[0]
 
@@ -70,6 +72,7 @@ function Header() {
               {({ isActive }) => (<>{n.label}{isActive && <span className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded bg-brand-grad" />}</>)}
             </NavLink>
           ))}
+          <a href={HIVECLASH_URL} target="_blank" rel="noopener noreferrer" className="relative rounded-full bg-brand-grad px-4 py-2 font-display text-[13px] font-bold uppercase tracking-[.14em] text-white shadow-lg shadow-brand-cyan/25 transition hover:brightness-110">HiveClash</a>
         </nav>
 
         <div className="hidden lg:block"><ProfileMenu /></div>
@@ -97,6 +100,7 @@ function Header() {
               <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `border-b border-white/10 py-4 font-display text-lg font-bold uppercase tracking-wider ${isActive ? 'text-brand-cyan' : ''}`}>{n.label}</NavLink>
             ))}
             <a href={ACADEMY_URL} className="flex items-center gap-2 border-b border-white/10 py-4 text-zinc-300"><GraduationCap size={18} />Academy</a>
+            <a href={HIVECLASH_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border-b border-white/10 py-4 font-bold text-brand-cyan"><Trophy size={18} />HiveClash contests</a>
             {user?.is_staff && <Link to="/admin" className="py-4 text-brand-cyan">Admin dashboard</Link>}
             {user && <button onClick={logout} className="flex items-center gap-2 py-4 text-left text-zinc-400"><LogOut size={18} />Sign out</button>}
           </nav>
@@ -124,7 +128,7 @@ function Footer() {
         <div>
           <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-white">Company</h3>
           <ul className="space-y-2 text-sm">
-            {[['/about', 'About Us'], ['/team', 'Our Team'], ['/features', 'Features'], [ACADEMY_URL, 'Academy'], ['/quote', 'Get a Quote'], ['/contact', 'Contact']].map(([to, l]) => <li key={to}><Link to={to} className="hover:text-white">{l}</Link></li>)}
+            {[['/about', 'About Us'], ['/team', 'Our Team'], ['/features', 'Features'], [ACADEMY_URL, 'Academy'], [HIVECLASH_URL, 'HiveClash'], ['/quote', 'Get a Quote'], ['/contact', 'Contact']].map(([to, l]) => <li key={to}><Link to={to} className="hover:text-white">{l}</Link></li>)}
           </ul>
         </div>
         <div>
@@ -148,6 +152,7 @@ export default function Layout() {
       <main><Outlet /></main>
       <Footer />
       <Floaters />
+      <HiveClashModal />
     </>
   )
 }
